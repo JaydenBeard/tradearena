@@ -1,65 +1,99 @@
-import Image from "next/image";
+import Link from "next/link";
+import { TrendingUp, BarChart3, Trophy, Shield } from "lucide-react";
 
 export default function Home() {
   return (
-    <div className="flex flex-col flex-1 items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the page.tsx file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
-          </p>
+    <div className="flex min-h-screen flex-col">
+      {/* Nav */}
+      <header className="flex items-center justify-between border-b border-border px-6 py-4">
+        <div className="flex items-center gap-2">
+          <TrendingUp className="h-5 w-5 text-primary" />
+          <span className="text-lg font-bold">TradeArena</span>
         </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
+        <div className="flex items-center gap-3">
+          <Link
+            href="/login"
+            className="text-sm text-muted-foreground hover:text-foreground"
           >
-            <Image
-              className="dark:invert"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={16}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
+            Sign in
+          </Link>
+          <Link
+            href="/register"
+            className="inline-flex h-8 items-center rounded-lg bg-primary px-3 text-sm font-medium text-primary-foreground hover:bg-primary/90"
           >
-            Documentation
-          </a>
+            Get Started
+          </Link>
+        </div>
+      </header>
+
+      {/* Hero */}
+      <main className="flex flex-1 flex-col items-center justify-center px-6 py-20">
+        <div className="max-w-2xl text-center">
+          <h1 className="text-5xl font-bold tracking-tight sm:text-6xl">
+            Practice Trading.
+            <br />
+            <span className="text-primary">Zero Risk.</span>
+          </h1>
+          <p className="mt-4 text-lg text-muted-foreground">
+            Trade stocks, crypto, ETFs, and more with virtual money and real
+            market data. Build your skills, test strategies, and compete on the
+            leaderboard.
+          </p>
+          <div className="mt-8 flex flex-wrap justify-center gap-4">
+            <Link
+              href="/register"
+              className="inline-flex h-10 items-center rounded-lg bg-primary px-5 font-medium text-primary-foreground hover:bg-primary/90"
+            >
+              Start Trading Free
+            </Link>
+            <Link
+              href="/login"
+              className="inline-flex h-10 items-center rounded-lg border border-border px-5 font-medium hover:bg-accent"
+            >
+              Sign In
+            </Link>
+          </div>
+        </div>
+
+        {/* Features */}
+        <div className="mt-20 grid max-w-4xl gap-6 sm:grid-cols-2 lg:grid-cols-4">
+          {[
+            {
+              icon: BarChart3,
+              title: "Real Market Data",
+              description: "Live prices from NYSE, NASDAQ, and crypto exchanges",
+            },
+            {
+              icon: TrendingUp,
+              title: "Full Simulation",
+              description: "Market, limit, stop orders. Short selling & margin",
+            },
+            {
+              icon: Trophy,
+              title: "Compete",
+              description: "Leaderboards, public profiles, and performance tracking",
+            },
+            {
+              icon: Shield,
+              title: "Zero Risk",
+              description: "Practice with virtual money. Learn before you invest",
+            },
+          ].map((feature) => (
+            <div key={feature.title} className="rounded-lg border border-border p-4">
+              <feature.icon className="h-5 w-5 text-primary" />
+              <h3 className="mt-2 font-semibold">{feature.title}</h3>
+              <p className="mt-1 text-sm text-muted-foreground">
+                {feature.description}
+              </p>
+            </div>
+          ))}
         </div>
       </main>
+
+      {/* Footer */}
+      <footer className="border-t border-border px-6 py-4 text-center text-sm text-muted-foreground">
+        TradeArena — Paper trading with real market data
+      </footer>
     </div>
   );
 }
