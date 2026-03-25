@@ -5,6 +5,9 @@ import { Badge } from "@/components/ui/badge";
 import { formatCurrency, formatPercent, formatCompactNumber } from "@/lib/utils";
 import { PriceChart } from "@/components/charts/price-chart";
 import { OrderForm } from "@/components/trading/order-form";
+import { refreshPricesIfStale } from "@/lib/market-data/refresh";
+
+export const dynamic = "force-dynamic";
 
 export default async function TradePage({
   params,
@@ -13,6 +16,8 @@ export default async function TradePage({
 }) {
   const { symbol } = await params;
   const upperSymbol = symbol.toUpperCase();
+
+  refreshPricesIfStale().catch(() => {});
 
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
