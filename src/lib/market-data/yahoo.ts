@@ -1,49 +1,70 @@
 import type { QuoteData } from "./types";
 
-// Yahoo Finance v8 API — free, no key needed, returns real-time-ish quotes
+// Yahoo Finance v8 chart API — free, no key needed
+// Fetches one symbol at a time via the chart endpoint
 export async function fetchYahooQuotes(symbols: string[]): Promise<QuoteData[]> {
   if (symbols.length === 0) return [];
 
-  const url = `https://query1.finance.yahoo.com/v7/finance/quote?symbols=${symbols.join(",")}&fields=regularMarketPrice,regularMarketChange,regularMarketChangePercent,regularMarketVolume,regularMarketOpen,regularMarketDayHigh,regularMarketDayLow,regularMarketPreviousClose,marketCap,shortName`;
+  const results: QuoteData[] = [];
 
+  // Fetch in parallel, max 5 concurrent
+  const batches: string[][] = [];
+  for (let i = 0; i < symbols.length; i += 5) {
+    batches.push(symbols.slice(i, i + 5));
+  }
+
+  for (const batch of batches) {
+    const quotes = await Promise.all(
+      batch.map((symbol) => fetchSingleQuote(symbol))
+    );
+    results.push(...quotes.filter((q): q is QuoteData => q !== null));
+  }
+
+  return results;
+}
+
+async function fetchSingleQuote(symbol: string): Promise<QuoteData | null> {
   try {
+    const url = `https://query2.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(symbol)}?interval=1d&range=1d`;
     const res = await fetch(url, {
-      headers: { "User-Agent": "TradeArena/1.0" },
-      signal: AbortSignal.timeout(10000),
+      headers: { "User-Agent": "Mozilla/5.0" },
+      signal: AbortSignal.timeout(8000),
     });
 
-    if (!res.ok) return [];
+    if (!res.ok) return null;
 
     const data = await res.json();
-    const results = data?.quoteResponse?.result ?? [];
+    const meta = data?.chart?.result?.[0]?.meta;
+    if (!meta || !meta.regularMarketPrice) return null;
 
-    return results.map((q: Record<string, unknown>): QuoteData => ({
-      symbol: q.symbol as string,
-      name: q.shortName as string | undefined,
-      asset_type: categorizeYahooSymbol(q.quoteType as string),
-      price: q.regularMarketPrice as number,
-      change: q.regularMarketChange as number | undefined,
-      change_percent: q.regularMarketChangePercent as number | undefined,
-      high: q.regularMarketDayHigh as number | undefined,
-      low: q.regularMarketDayLow as number | undefined,
-      open: q.regularMarketOpen as number | undefined,
-      previous_close: q.regularMarketPreviousClose as number | undefined,
-      volume: q.regularMarketVolume as number | undefined,
-      market_cap: q.marketCap as number | undefined,
+    const prevClose = meta.chartPreviousClose ?? meta.previousClose ?? 0;
+    const price = meta.regularMarketPrice;
+    const change = prevClose ? price - prevClose : 0;
+    const changePct = prevClose ? (change / prevClose) * 100 : 0;
+
+    return {
+      symbol: meta.symbol ?? symbol,
+      name: meta.shortName ?? meta.longName ?? undefined,
+      asset_type: categorizeInstrument(meta.instrumentType, meta.exchangeName),
+      price,
+      change: Math.round(change * 100) / 100,
+      change_percent: Math.round(changePct * 100) / 100,
+      high: meta.regularMarketDayHigh ?? undefined,
+      low: meta.regularMarketDayLow ?? undefined,
+      open: meta.regularMarketOpen ?? undefined,
+      previous_close: prevClose || undefined,
+      volume: meta.regularMarketVolume ?? undefined,
       source: "yahoo",
-    }));
+    };
   } catch {
-    return [];
+    return null;
   }
 }
 
-function categorizeYahooSymbol(quoteType: string): QuoteData["asset_type"] {
-  switch (quoteType) {
-    case "CRYPTOCURRENCY": return "crypto";
-    case "ETF": return "etf";
-    case "CURRENCY": return "forex";
-    case "FUTURE":
-    case "COMMODITY": return "commodity";
-    default: return "stock";
-  }
+function categorizeInstrument(instrumentType?: string, exchange?: string): QuoteData["asset_type"] {
+  if (instrumentType === "CRYPTOCURRENCY") return "crypto";
+  if (instrumentType === "ETF") return "etf";
+  if (instrumentType === "CURRENCY" || instrumentType === "FOREX") return "forex";
+  if (instrumentType === "FUTURE" || instrumentType === "COMMODITY") return "commodity";
+  return "stock";
 }
