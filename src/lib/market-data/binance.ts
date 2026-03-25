@@ -1,47 +1,45 @@
 import type { QuoteData } from "./types";
 
-// Map our crypto symbols to Binance pairs
-const CRYPTO_PAIRS: Record<string, string> = {
-  BTC: "BTCUSDT",
-  ETH: "ETHUSDT",
-  SOL: "SOLUSDT",
-  DOGE: "DOGEUSDT",
-  ADA: "ADAUSDT",
+// Map our symbols to CoinGecko IDs
+const COINGECKO_IDS: Record<string, string> = {
+  BTC: "bitcoin",
+  ETH: "ethereum",
+  SOL: "solana",
+  DOGE: "dogecoin",
+  ADA: "cardano",
 };
 
-// Binance public API — free, no key needed
+// CoinGecko free API — no key needed, works from Vercel
 export async function fetchBinanceQuotes(symbols: string[]): Promise<QuoteData[]> {
-  const cryptoSymbols = symbols.filter((s) => s in CRYPTO_PAIRS);
+  const cryptoSymbols = symbols.filter((s) => s in COINGECKO_IDS);
   if (cryptoSymbols.length === 0) return [];
 
-  const pairs = cryptoSymbols.map((s) => CRYPTO_PAIRS[s]);
+  const ids = cryptoSymbols.map((s) => COINGECKO_IDS[s]).join(",");
 
   try {
-    // Fetch 24hr ticker for all pairs at once
-    const url = `https://api.binance.com/api/v3/ticker/24hr?symbols=${JSON.stringify(pairs)}`;
+    const url = `https://api.coingecko.com/api/v3/simple/price?ids=${ids}&vs_currencies=usd&include_24hr_change=true&include_24hr_vol=true&include_market_cap=true`;
     const res = await fetch(url, { signal: AbortSignal.timeout(10000) });
     if (!res.ok) return [];
 
-    const data: Array<Record<string, string>> = await res.json();
+    const data: Record<string, Record<string, number>> = await res.json();
 
-    return data.map((ticker): QuoteData => {
-      // Reverse lookup symbol from pair
-      const symbol = Object.entries(CRYPTO_PAIRS).find(([, pair]) => pair === ticker.symbol)?.[0] ?? ticker.symbol;
+    return cryptoSymbols
+      .map((symbol): QuoteData | null => {
+        const geckoId = COINGECKO_IDS[symbol];
+        const coin = data[geckoId];
+        if (!coin || !coin.usd) return null;
 
-      return {
-        symbol,
-        asset_type: "crypto",
-        price: parseFloat(ticker.lastPrice),
-        change: parseFloat(ticker.priceChange),
-        change_percent: parseFloat(ticker.priceChangePercent),
-        high: parseFloat(ticker.highPrice),
-        low: parseFloat(ticker.lowPrice),
-        open: parseFloat(ticker.openPrice),
-        previous_close: parseFloat(ticker.prevClosePrice),
-        volume: Math.round(parseFloat(ticker.quoteVolume)),
-        source: "binance",
-      };
-    });
+        return {
+          symbol,
+          asset_type: "crypto",
+          price: coin.usd,
+          change_percent: coin.usd_24h_change ? Math.round(coin.usd_24h_change * 100) / 100 : undefined,
+          volume: coin.usd_24h_vol ? Math.round(coin.usd_24h_vol) : undefined,
+          market_cap: coin.usd_market_cap ? Math.round(coin.usd_market_cap) : undefined,
+          source: "binance", // Keep source name for consistency
+        };
+      })
+      .filter((q): q is QuoteData => q !== null);
   } catch {
     return [];
   }
