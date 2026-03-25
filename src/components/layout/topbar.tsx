@@ -14,6 +14,7 @@ import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Search, User, LogOut, Settings, Menu } from "lucide-react";
 import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
 import { MobileNav } from "./mobile-nav";
+import { ViewModeSwitcher } from "./view-mode-switcher";
 
 interface TopbarProps {
   userEmail?: string;
@@ -67,6 +68,9 @@ export function Topbar({ userEmail, displayName }: TopbarProps) {
           }}
         />
       </div>
+
+      {/* View mode switcher */}
+      <ViewModeSwitcher />
 
       {/* User menu */}
       <DropdownMenu>
